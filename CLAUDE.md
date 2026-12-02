@@ -20,12 +20,12 @@ mvn clean package            # do NOT pass -s .mvn/settings.xml locally, it is f
   UI build of its own - do not add one back.
 - **Tests** run on `mvn test`/`package`: Java via surefire (JUnit 5 + AssertJ + Mockito,
   inherited from the parent), and the frontend suite through the parent's test-phase execution.
-  `-DskipJsTests=true` skips only the JS tests. Frontend tests live in `ui/test/**` and run in
+  `-Dui.tests.skip=true` skips only the JS tests. Frontend tests live in `ui/test/**` and run in
   **Vitest browser mode** (a real Chromium via Playwright), with an istanbul **100%** gate on all
   four metrics, plus visual-regression references in `ui/test/expected/` (regenerate only with
   `npm run test:update:docker`). Playwright **e2e** (`ui/e2e/*.spec.js`, REST mocked via
   `page.route`) **also runs in the build**, in the `test` phase after the unit suite; skip it with
-  `-DskipE2eTests=true`.
+  `-Dui.tests.e2e.skip=true`.
 
 UI dev loop (hot reload against a running Polarion):
 
@@ -93,10 +93,10 @@ java-kotlin, javascript-typescript), not as a workflow.
   version, commits it, tags it `v<version>` and pushes. The checkout carries no credential; the
   push step alone gets `PAT_TOKEN`, through `GIT_ASKPASS`. A PAT on purpose: a tag pushed with the
   default `GITHUB_TOKEN` starts no further workflow, so `release.yml` would never see it.
-- `release.yml`: runs on a `v*` tag. It runs `deploy` with the parent's `gpg-sign` and
-  `central-publishing` profiles, so the tag is tested, signed and published to Maven Central under
-  `com.intechcore.polarion.extensions`. It uses the Maven of the runner: generic 16.3.0 ships
-  central-publishing-maven-plugin 0.12.0, which builds a clean bundle under Maven 3.10 as well.
+- `release.yml`: runs on a `v*` tag. It runs `deploy` with the profiles `release-sign-artifacts-with-gpg`
+  (from generic) and `central-publishing` (from `pom.xml`), so the tag is tested, signed and published to
+  Maven Central under `com.intechcore.polarion.extensions`. It uses the Maven of the runner:
+  central-publishing-maven-plugin 0.12.0 builds a clean bundle under Maven 3.10 as well.
   `actions/attest-build-provenance` attests the deployed
   jars and pom, and `gh release create` attaches them with the `.intoto.jsonl` bundle to a GitHub
   release in one call; releases are immutable, and the job stops before Maven Central when the

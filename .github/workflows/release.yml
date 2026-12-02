@@ -47,8 +47,8 @@ jobs:
         run: |
           pip install --only-binary=:all: --require-hashes -r .github/requirements/pre-commit.txt
       # deploy walks the whole lifecycle, so the tests run here and the artifacts published are
-      # the ones that were tested. The two profiles come from the generic parent: gpg-sign adds
-      # the signatures Central requires, central-publishing uploads and releases the bundle.
+      # the ones that were tested. release-sign-artifacts-with-gpg comes from the generic parent and adds the
+      # signatures Central requires. central-publishing, declared in pom.xml, uploads and releases the bundle.
       - name: Test and publish to Maven Central
         env:
           NEXUS_URL: ${{ secrets.NEXUS_URL }}
@@ -59,7 +59,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           mvn --version
-          mvn --batch-mode -s .mvn/settings.xml -P gpg-sign,central-publishing clean deploy
+          mvn --batch-mode -s .mvn/settings.xml -P release-sign-artifacts-with-gpg,central-publishing clean deploy
       # Signs the provenance of the files deployed above, not of a rebuild. The gpg plugin
       # copies pom.xml to target/ before it signs it, so target/*.pom is the deployed pom.
       - name: Attest the build provenance
