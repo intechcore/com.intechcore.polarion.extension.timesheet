@@ -18,6 +18,8 @@ Releases before 0.1.4 are listed on the
 - The work items in **Export to PDF** look as in the report: the icon starts the first line and
   the next lines start under it, the title is blue, and a resolved work item has its ID struck
   through. The icon stood in the middle of the cell, with the text in a column beside it.
+- **Export to PDF** no longer fails when a work item row does not fit the rest of a page. A row
+  that fits a page moves to the next one. A row taller than a page continues on the next page.
 
 ## [0.3.0] - 2026-10-12
 

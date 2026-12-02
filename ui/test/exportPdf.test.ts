@@ -268,6 +268,24 @@ describe('exportTimesheetPdf', () => {
       expect(colorOf(' - Title 1')).toEqual([25, 127, 162]);
     });
 
+    it('splits a label taller than a page across two pages, each line once', async () => {
+      // autoTable splits only a row taller than a page, despite rowPageBreak 'avoid'. Its second part
+      // is a new row with index -1, which matched no work item and broke the export.
+      const words = Array.from({ length: 1000 }, (_, i) => `w${String(i).padStart(4, '0')}`);
+      const addImage = vi.spyOn(jsPDF.API, 'addImage');
+
+      await exportItem({ ...LONG, title: words.join(' ') });
+
+      const written = textCalls().filter((c) => /\bw\d{4}\b/.test(c.value));
+      const pageHeight = 841.89;
+      expect(written.every((c) => c.y > 0 && c.y < pageHeight)).toBe(true);
+      expect(written.flatMap((c) => c.value.match(/\bw\d{4}\b/g))).toEqual(words);
+      // The lines continue at the top of the next page.
+      expect(written.some((c, i) => i > 0 && c.y < written[i - 1].y)).toBe(true);
+      expect(addImage).toHaveBeenCalledOnce();
+      expect(producedPdf().size).toBeGreaterThan(0);
+    });
+
     it('strikes the id of a resolved work item through, and only then', async () => {
       // The struck lines: level, starting at the id and a little above its baseline.
       const struck = () => {
