@@ -25,7 +25,7 @@ mvn clean package            # do NOT pass -s .mvn/settings.xml locally, it is f
   four metrics, plus visual-regression references in `ui/test/expected/` (regenerate only with
   `npm run test:update:docker`). Playwright **e2e** (`ui/e2e/*.spec.js`, REST mocked via
   `page.route`) **also runs in the build**, in the `test` phase after the unit suite; skip it with
-  `-DskipE2eTests=true`.
+  `-Dui.tests.e2e.skip=true`.
 
 UI dev loop (hot reload against a running Polarion):
 
