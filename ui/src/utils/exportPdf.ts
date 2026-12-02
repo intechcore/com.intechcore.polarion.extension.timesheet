@@ -190,6 +190,8 @@ export async function exportTimesheetPdf({
         doc.getTextWidth(text),
       ),
     );
+    // The label lines each work item has drawn so far: a split row draws the rest on the next page.
+    const drawnLines: number[] = [];
 
     autoTable(doc, {
       head,
@@ -243,15 +245,22 @@ export async function exportTimesheetPdf({
       },
       didDrawCell: (data) => {
         if (data.section === 'body' && data.column.index === 0) {
-          // The body rows are the work items, one to one.
-          const wi = items[data.row.index];
+          // The body rows are the work items, one to one. A row taller than a page is split, and its
+          // second part has index -1: the raw row it shares with the first part finds the work item.
+          const index = body.indexOf(data.row.raw as string[]);
+          const wi = items[index];
           const left = data.cell.x + CELL_PADDING;
           const top = data.cell.y + CELL_PADDING;
           const lineHeight = FONT_SIZE * doc.getLineHeightFactor();
           // As autoTable places a first line: its baseline sits this far below the top of the text.
           const baseline = top + FONT_SIZE * (2 - 1.15);
+          // Each part of a split row shows the lines that fit its height, as autoTable counts them.
+          const first = drawnLines[index] ?? 0;
+          const room = Math.floor((data.cell.height - 2 * CELL_PADDING) / lineHeight + 1e-6);
+          const lines = labels[index].slice(first, first + Math.max(1, room));
+          drawnLines[index] = first + lines.length;
           let indent = 0;
-          const src = wi.iconUrl && icons.get(wi.iconUrl);
+          const src = first === 0 && wi.iconUrl && icons.get(wi.iconUrl);
           if (src) {
             try {
               // Centered on the letters of the first line, as an inline image on screen.
@@ -261,7 +270,7 @@ export async function exportTimesheetPdf({
               /* skip if the image can't be drawn */
             }
           }
-          labels[data.row.index].forEach((line, i) => {
+          lines.forEach((line, i) => {
             let x = left + (i === 0 ? indent : 0);
             const y = baseline + i * lineHeight;
             line.forEach((run) => {
