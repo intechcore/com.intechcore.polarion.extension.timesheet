@@ -44,6 +44,22 @@
         <url>https://github.com/intechcore/com.intechcore.polarion.extension.timesheet/issues</url>
     </issueManagement>
 
+    <repositories>
+        <repository>
+            <id>polarion-opensource</id>
+            <name>sbb.jfrog.io/artifactory/polarion-opensource-mvn</name>
+            <url>https://sbb.jfrog.io/artifactory/polarion-opensource-mvn</url>
+            <releases>
+                <enabled>true</enabled>
+                <updatePolicy>never</updatePolicy>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+                <updatePolicy>always</updatePolicy>
+            </snapshots>
+        </repository>
+    </repositories>
+
     <properties>
         <maven-jar-plugin.Extension-Context>timesheet</maven-jar-plugin.Extension-Context>
 
