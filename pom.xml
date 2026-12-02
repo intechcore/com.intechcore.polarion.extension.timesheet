@@ -5,7 +5,7 @@
     <parent>
         <groupId>ch.sbb.polarion.extensions</groupId>
         <artifactId>ch.sbb.polarion.extension.generic</artifactId>
-        <version>16.5.1-SNAPSHOT</version>
+        <version>16.6.1-SNAPSHOT</version>
     </parent>
 
     <groupId>com.intechcore.polarion.extensions</groupId>
@@ -61,6 +61,8 @@
         <!-- SonarCloud. The parent points projectKey and organization at SBB, so both are set here. -->
         <sonar.projectKey>intechcore_com.intechcore.polarion.extension.timesheet</sonar.projectKey>
         <sonar.organization>intechcore</sonar.organization>
+
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
     </properties>
 
     <dependencies>
@@ -260,6 +262,24 @@
     </build>
 
     <profiles>
+        <profile>
+            <id>central-publishing</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>sonatype-central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
         <!-- The system tests, against a running Polarion:
                  POLARION_TOKEN=... mvn -Psystem-tests test
              They prepare their own data, assert what the REST API answers for it, and remove the
@@ -268,7 +288,7 @@
         <profile>
             <id>system-tests</id>
             <properties>
-                <skipJsTests>true</skipJsTests>
+                <ui.tests.skip>true</ui.tests.skip>
                 <skipE2eTests>true</skipE2eTests>
             </properties>
             <build>
