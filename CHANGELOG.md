@@ -9,6 +9,8 @@ Releases before 0.1.4 are listed on the
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-02
+
 ### Changed
 - The extension builds on `ch.sbb.polarion.extension.generic` 16.3.0.
 
