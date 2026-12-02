@@ -17,7 +17,7 @@ Issues and pull requests are welcome.
 ```bash
 mvn clean verify                                   # everything: Java, UI and end-to-end tests
 mvn clean package -DskipTests                      # skip the Java tests
-mvn clean verify -DskipJsTests=true                # skip the UI unit tests
+mvn clean verify -Dui.tests.skip=true                # skip the UI unit tests
 mvn clean verify -DskipE2eTests=true               # skip the Playwright end-to-end tests
 mvn clean install -P local-install-into-polarion   # install into $POLARION_HOME
 ```
