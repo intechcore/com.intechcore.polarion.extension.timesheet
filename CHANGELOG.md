@@ -13,6 +13,10 @@ Releases before 0.1.4 are listed on the
 - **Breaking:** the extension requires Polarion 2612. It builds on
   `ch.sbb.polarion.extension.generic` 17.0.0. Polarion 2606 gets fixes in the 0.3.x releases.
 
+### Fixed
+- A PDF export of the page shows the total of a month once, under its last row. A table that
+  continued on the next page showed the total on both pages.
+
 ## [0.3.1] - 2026-12-02
 
 ### Changed
