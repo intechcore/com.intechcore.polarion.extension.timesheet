@@ -88,9 +88,10 @@ java-kotlin, javascript-typescript), not as a workflow.
   cannot start, and the e2e browser install needs apt.
 - `scorecard.yml`: OpenSSF Scorecard, weekly and on every push to `main`. Findings go to the
   Security tab.
-- `bump-version.yml`: dispatched by hand with `patch`, `minor` or `major`. It sets the release
+- `bump-version.yml`: dispatched by hand with `patch`, `minor` or `major`, on `main` or on a
+  `release-v<major>` branch, and releases that branch. A release branch refuses `major`. It sets the release
   version in the pom, moves the Unreleased entries of `CHANGELOG.md` into a section for that
-  version, commits it, tags it `v<version>` and pushes. The checkout carries no credential; the
+  version, commits it, tags it `v<version>` and pushes both to the branch. The checkout carries no credential; the
   push step alone gets `PAT_TOKEN`, through `GIT_ASKPASS`. A PAT on purpose: a tag pushed with the
   default `GITHUB_TOKEN` starts no further workflow, so `release.yml` would never see it.
 - `release.yml`: runs on a `v*` tag. It runs `deploy` with the parent's `gpg-sign` and
@@ -101,8 +102,8 @@ java-kotlin, javascript-typescript), not as a workflow.
   jars and pom, and `gh release create` attaches them with the `.intoto.jsonl` bundle to a GitHub
   release in one call; releases are immutable, and the job stops before Maven Central when the
   release exists already. The release notes are the `CHANGELOG.md` section of the version. The job needs no
-  approval: no environment gates it. A second job
-  returns `main` to the next `-SNAPSHOT`. The Central credentials are the organization secrets
+  approval: no environment gates it. It finds the branch of the tag: only a release of `main` becomes
+  the latest GitHub release. A second job returns that branch to the next `-SNAPSHOT`. The Central credentials are the organization secrets
   `SONATYPE_USERNAME`, `SONATYPE_TOKEN`, `GPG_PRIVATE_KEY` and `GPG_PASSPHRASE`. The
   `sonatype-central` server lives in `.mvn/settings.xml`, because the release build passes that
   file with `-s` and never reads the one `setup-java` writes. That id is the one the parent sets
@@ -112,6 +113,12 @@ The Polarion artifacts come from the Intechcore Nexus through the repository sec
 `NEXUS_USERNAME` and `NEXUS_PASSWORD`. `.mvn/settings.xml` declares Central first, so Nexus only
 serves the Polarion artifacts. The Maven cache leaves `com/polarion` and `com/siemens` out, because
 pull requests from forks can restore the caches of `main`.
+
+**Release branches.** `main` builds against the current Polarion version. `release-v<major>`
+carries the last major for the previous one: `release-v0` is Polarion 2606, cut from the commit
+before `feat!: build against Polarion 2612`. A fix for both goes to `main` first, then as a
+cherry-pick in a pull request to the release branch. The ruleset "Protect release branches"
+guards `release-v*` as the default branch is guarded. CI runs on pull requests to either.
 
 ## Architecture
 
