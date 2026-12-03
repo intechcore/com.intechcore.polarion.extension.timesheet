@@ -110,14 +110,15 @@ public class TimesheetReportHtml {
             }
             html.append("</tr>");
         }
-        html.append("</tbody><tfoot><tr><td style=\"").append(CELL).append("\">Total: ").append(hours(sum(records))).append(" h</td>");
+        // The total is the last row of the body: a PDF export repeats a <tfoot> on every page of the table.
+        html.append("<tr><td style=\"").append(CELL).append("\">Total: ").append(hours(sum(records))).append(" h</td>");
         for (LocalDate day : days) {
             double hours = sum(on(records, day, null));
             String weight = hours < workingDayHours ? "font-style:italic;" : "font-weight:bold;";
             html.append("<td style=\"").append(DAY).append(weekend(day)).append(weight).append("\">")
                     .append(hours > 0 ? hours(hours) + " h" : "").append("</td>");
         }
-        html.append("</tr></tfoot></table>");
+        html.append("</tr></tbody></table>");
     }
 
     private static String percent(double value) {
