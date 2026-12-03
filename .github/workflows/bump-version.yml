@@ -17,17 +17,35 @@ jobs:
     permissions:
       contents: write
     steps:
-      # ref: main, because the dispatch can start from any branch of the repository while the
-      # steps below commit the release version and push it to main. Without it a dispatch from
-      # a feature branch would publish that branch as main.
-      #
+      # The release comes from the branch the dispatch ran on: main for the current Polarion
+      # version, release-v<major> for an older one. A dispatch from any other branch would
+      # publish that branch, so it stops here. A new major comes from main only: a release
+      # branch keeps the major version it was cut for.
+      - name: Check the branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+          BUMP_TYPE: ${{ inputs.bump_type }}
+        run: |
+          case "$BRANCH" in
+            main) ;;
+            release-v*)
+              if [ "$BUMP_TYPE" = major ]; then
+                echo "::error::A major release comes from main. $BRANCH takes patch and minor releases."
+                exit 1
+              fi
+              ;;
+            *)
+              echo "::error::Releases come from main or a release-v<major> branch, not from $BRANCH."
+              exit 1
+              ;;
+          esac
       # persist-credentials: false, so no token is written into .git/config. The steps below
       # run Maven with third-party plugins, and a credential in the working copy is one file
       # read away from them. PAT_TOKEN reaches the one step which pushes, and nothing else.
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Set up JDK 21
@@ -92,6 +110,7 @@ jobs:
       - name: Commit and tag
         env:
           NEW_VERSION: ${{ steps.new.outputs.version }}
+          BRANCH: ${{ github.ref_name }}
           PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
@@ -108,17 +127,18 @@ jobs:
           chmod +x "$RUNNER_TEMP/askpass.sh"
           export GIT_ASKPASS="$RUNNER_TEMP/askpass.sh"
           REMOTE="https://x-access-token@github.com/${GITHUB_REPOSITORY}.git"
-          git push "$REMOTE" main
+          git push "$REMOTE" "HEAD:$BRANCH"
           git push "$REMOTE" "v$NEW_VERSION"
       - name: Summary
         env:
           NEW_VERSION: ${{ steps.new.outputs.version }}
           CURRENT: ${{ steps.current.outputs.version }}
+          BRANCH: ${{ github.ref_name }}
         run: |-
           {
             echo "## Release v$NEW_VERSION"
             echo ""
-            echo "Releasing \`$NEW_VERSION\` from development version \`$CURRENT-SNAPSHOT\`."
+            echo "Releasing \`$NEW_VERSION\` from development version \`$CURRENT-SNAPSHOT\` of \`$BRANCH\`."
             echo ""
             echo "The [release workflow](../../actions/workflows/release.yml) now builds the"
             echo "tag, publishes it to Maven Central and attaches the jars to the GitHub release."

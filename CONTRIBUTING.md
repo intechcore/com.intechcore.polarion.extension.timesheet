@@ -90,6 +90,15 @@ Pull requests are squash-merged once all required checks are green.
 A maintainer runs the Bump Version workflow. It moves the Unreleased entries into a versioned
 section, tags the release, and the Release workflow publishes it with signed build provenance.
 
+`main` builds against the current Polarion version. A `release-v<major>` branch keeps the last
+major version for the previous Polarion version, for example `release-v0` for Polarion 2606.
+
+1. Merge the fix to `main` first.
+2. Cherry-pick it in a pull request to the release branch.
+3. Run Bump Version on the release branch, with `patch` or `minor`.
+
+A release of a release branch never becomes the latest GitHub release.
+
 ## Reporting issues
 
 - Use GitHub Issues.
