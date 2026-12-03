@@ -55,6 +55,21 @@ class TimesheetReportHtmlTest {
                 .contains("background:#eaeaea;\">03.10</th>");
     }
 
+    /**
+     * A PDF export repeats a table footer on every page a table spans. The total of the month is the
+     * last row of the body instead, so it shows once, under the last row.
+     */
+    @Test
+    void putsTheTotalInTheLastRowOfTheBodyNotInAFooter() {
+        Timesheet timesheet = timesheet(record("2026-10-05", "EL-2", null, ALICE, 8));
+
+        String html = new TimesheetReportHtml("E-Library", List.of(ALICE), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), 8).render(timesheet);
+
+        assertThat(html).doesNotContain("<tfoot");
+        String body = html.substring(html.indexOf("<tbody>"), html.indexOf("</tbody>"));
+        assertThat(body.substring(body.lastIndexOf("<tr>"))).contains("Total: 8 h");
+    }
+
     @Test
     void saysWhenAUserHasNoRecordsAndWhenNobodyIsSelected() {
         Timesheet empty = new Timesheet("2026-10-01", "2026-10-31", null);
