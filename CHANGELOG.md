@@ -9,6 +9,8 @@ Releases before 0.1.4 are listed on the
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-03
+
 ### Fixed
 - A PDF export of the page shows the total of a month once, under its last row. A table that
   continued on the next page showed the total on both pages.
