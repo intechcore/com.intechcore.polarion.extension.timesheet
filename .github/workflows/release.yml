@@ -13,7 +13,29 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    outputs:
+      branch: ${{ steps.branch.outputs.branch }}
     steps:
+      # bump-version.yml tags the release on main or on a release-v<major> branch. The branch decides
+      # whether the release becomes the latest one and where the next SNAPSHOT goes. main comes first,
+      # since a release branch starts from a commit of main. A tag on no such branch stops here.
+      - name: Find the branch of the tag
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          candidates="main $(gh api --paginate "repos/$GITHUB_REPOSITORY/branches?per_page=100" \
+            -q '.[].name | select(startswith("release-v"))')"
+          for candidate in $candidates; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...$candidate" -q .status)
+            if [ "$status" = identical ] || [ "$status" = ahead ]; then
+              echo "branch=$candidate" >> "$GITHUB_OUTPUT"
+              echo "Tag $GITHUB_REF_NAME is on $candidate."
+              exit 0
+            fi
+          done
+          echo "::error::Tag $GITHUB_REF_NAME is on neither main nor a release-v<major> branch."
+          exit 1
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -71,15 +93,19 @@ jobs:
             target/*.pom
       # The gh CLI of the runner, not a third-party action. Releases are immutable: one call
       # creates the release with all its files. The signed provenance bundle travels with them,
-      # for the OpenSSF Scorecard Signed-Releases check.
+      # for the OpenSSF Scorecard Signed-Releases check. Only a release of main becomes the latest
+      # one: a later release of an older Polarion version must not take that place.
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          BRANCH: ${{ steps.branch.outputs.branch }}
         run: |
+          latest=false
+          if [ "$BRANCH" = main ]; then latest=true; fi
           cp "$BUNDLE" "target/com.intechcore.polarion.extension.timesheet-${GITHUB_REF_NAME#v}.intoto.jsonl"
           gh release create "$GITHUB_REF_NAME" target/*.jar target/*.pom target/*.intoto.jsonl \
-            --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md"
+            --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/release-notes.md" --latest="$latest"
   bump-to-snapshot:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -89,10 +115,10 @@ jobs:
     steps:
       # No token in .git/config: the Maven step below runs third-party plugins in the same
       # working copy. PAT_TOKEN reaches the push step only.
-      - name: Check out main
+      - name: Check out the branch of the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: main
+          ref: ${{ needs.publish.outputs.branch }}
           persist-credentials: false
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
@@ -114,6 +140,7 @@ jobs:
             -DnewVersion="$NEXT_VERSION" -DgenerateBackupPoms=false
       - name: Commit and push
         env:
+          BRANCH: ${{ needs.publish.outputs.branch }}
           PAT_TOKEN: ${{ secrets.PAT_TOKEN }}
         run: |-
           git config user.name "github-actions[bot]"
@@ -129,4 +156,4 @@ jobs:
           chmod +x "$RUNNER_TEMP/askpass.sh"
           export GIT_ASKPASS="$RUNNER_TEMP/askpass.sh"
           REMOTE="https://x-access-token@github.com/${GITHUB_REPOSITORY}.git"
-          git push "$REMOTE" main
+          git push "$REMOTE" "HEAD:$BRANCH"
