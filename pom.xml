@@ -79,6 +79,7 @@
         <sonar.organization>intechcore</sonar.organization>
 
         <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+        <flatten-maven-plugin.version>1.10.1</flatten-maven-plugin.version>
     </properties>
 
     <dependencies>
@@ -282,6 +283,34 @@
             <id>central-publishing</id>
             <build>
                 <plugins>
+                    <!-- The generic parent lives in JFrog, not in Maven Central, and Central does not publish a pom
+                         whose parent it cannot resolve. The published pom is flattened: no parent, with the
+                         inherited metadata and the dependency versions written into it. -->
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>flatten-maven-plugin</artifactId>
+                        <version>${flatten-maven-plugin.version}</version>
+                        <configuration>
+                            <flattenMode>ossrh</flattenMode>
+                            <updatePomFile>true</updatePomFile>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>flatten</id>
+                                <phase>process-resources</phase>
+                                <goals>
+                                    <goal>flatten</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>flatten-clean</id>
+                                <phase>clean</phase>
+                                <goals>
+                                    <goal>clean</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
                     <plugin>
                         <groupId>org.sonatype.central</groupId>
                         <artifactId>central-publishing-maven-plugin</artifactId>
