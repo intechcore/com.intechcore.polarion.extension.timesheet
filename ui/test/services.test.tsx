@@ -142,6 +142,17 @@ describe('useTimesheet', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('refuses an inverted period without asking the server', async () => {
+    // A typed date bypasses the min and max of the inputs, so the start may pass the end for a moment.
+    const fetchMock = installFetchMock([{ method: 'GET', match: /\/timesheet\?/, json: TIMESHEET }]);
+    const state = probe(() => useTimesheet({ ...params, startDate: '2026-07-01' }));
+
+    await vi.waitFor(() => expect(state.current!.error).toBe('End date must not precede start date'));
+    expect(state.current!.timesheet).toBeNull();
+    expect(state.current!.fetching).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   /** Renders the hook with a selection the test can change, as removing a user chip does. */
   function selectable() {
     const seen: { current: ReturnType<typeof useTimesheet> | undefined; select: (ids: string[]) => void } = {
