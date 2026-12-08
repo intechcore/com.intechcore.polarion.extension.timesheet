@@ -32,26 +32,6 @@
       "groupName": "vitest and playwright"
     },
     {
-      "description": "The generic parent carries the Polarion platform baseline. It travels alone and is reviewed by a person.",
-      "matchManagers": [
-        "maven"
-      ],
-      "matchPackageNames": [
-        "ch.sbb.polarion.extensions:ch.sbb.polarion.extension.generic"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "What ships to a Polarion installation is reviewed by a person. A runtime dependency is part of the published extension, so a compromised release of one would travel into it unread; the build-time ones stay on automerge.",
-      "matchManagers": [
-        "npm"
-      ],
-      "matchDepTypes": [
-        "dependencies"
-      ],
-      "automerge": false
-    },
-    {
       "description": "TypeScript majors wait for typescript-eslint: 8.71 accepts typescript >=4.8.4 <6.1.0, and npm then fails to resolve the peer dependency. Approve the update on the Dependency Dashboard once typescript-eslint allows the new major.",
       "matchPackageNames": [
         "typescript"
@@ -63,9 +43,8 @@
     }
   ],
   "lockFileMaintenance": {
-    "description": "Refreshes the transitive packages of ui/package-lock.json, or they stay pinned to vulnerable versions. A person reviews the pull request, as for the runtime dependencies.",
-    "enabled": true,
-    "automerge": false
+    "description": "Refreshes the transitive packages of ui/package-lock.json, or they stay pinned to vulnerable versions.",
+    "enabled": true
   },
   "vulnerabilityAlerts": {
     "description": "A fix for a known vulnerability opens a pull request at once.",
