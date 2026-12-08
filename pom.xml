@@ -290,7 +290,9 @@
                         <configuration>
                             <publishingServerId>sonatype-central</publishingServerId>
                             <autoPublish>true</autoPublish>
-                            <waitUntil>published</waitUntil>
+                            <!-- Return once Central has validated the bundle; it publishes on its own. Publication
+                                 can take hours, and the release job must not time out waiting for it. -->
+                            <waitUntil>validated</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
