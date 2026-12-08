@@ -108,6 +108,10 @@ java-kotlin, javascript-typescript), not as a workflow.
   `sonatype-central` server lives in `.mvn/settings.xml`, because the release build passes that
   file with `-s` and never reads the one `setup-java` writes. That id is the one the parent sets
   in `publishingServerId`; any other name makes the publish step fail.
+- The `central-publishing` profile publishes a flattened pom (flatten-maven-plugin, mode `ossrh`).
+  Central refuses a pom whose parent it cannot resolve, and generic 17 lives in JFrog only. The
+  profile returns once Central has validated the bundle (`waitUntil=validated`), so a slow
+  publication does not time out the release job.
 
 The Polarion artifacts come from the Intechcore Nexus through the repository secrets `NEXUS_URL`,
 `NEXUS_USERNAME` and `NEXUS_PASSWORD`. `.mvn/settings.xml` declares Central first, so Nexus only
