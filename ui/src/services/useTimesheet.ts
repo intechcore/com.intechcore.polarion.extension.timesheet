@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Timesheet } from '../types';
 import useRemote from './useRemote';
 
+// The message of the server for the same period, so the report reads the same either way.
+const INVERTED_PERIOD = 'End date must not precede start date';
+
 interface Params {
   userIds: string[];
   startDate: string;
@@ -28,6 +31,14 @@ export default function useTimesheet({ userIds, startDate, endDate, scopePath }:
       setTimesheet(null);
       setFetching(false);
       setError(null);
+      return;
+    }
+    if (startDate > endDate) {
+      // A typed date bypasses the min and max of the inputs. The server refuses such a period, so
+      // say what it would say without the round trip.
+      setTimesheet(null);
+      setFetching(false);
+      setError(INVERTED_PERIOD);
       return;
     }
     setFetching(true);
